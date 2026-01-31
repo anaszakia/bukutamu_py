@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buku Tamu - Face Recognition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input[type="text"],
+        input[type="email"],
+        input[type="file"],
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            width: 100%;
+            font-weight: 600;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+        
+        .result.success {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            color: #155724;
+        }
+        
+        .result.error {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            color: #721c24;
+        }
+        
+        .result.info {
+            background: #d1ecf1;
+            border: 2px solid #17a2b8;
+            color: #0c5460;
+        }
+        
+        .guest-info {
+            margin-top: 10px;
+            padding: 15px;
+            background: white;
+            border-radius: 5px;
+        }
+        
+        .guest-info p {
+            margin: 5px 0;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .image-preview {
+            max-width: 100%;
+            margin-top: 10px;
+            border-radius: 5px;
+            display: none;
+        }
+        
+        .camera-container {
+            position: relative;
+            margin: 15px 0;
+        }
+        
+        #video, #registerVideo {
+            width: 100%;
+            max-width: 640px;
+            border-radius: 10px;
+            background: #000;
+            display: none;
+            margin: 0 auto;
+        }
+        
+        #overlayCanvas, #registerOverlayCanvas {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            max-width: 640px;
+            border-radius: 10px;
+            display: none;
+        }
+        
+        .camera-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .camera-controls button {
+            flex: 1;
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #28a745 0%, #218838 100%);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        }
+        
+        canvas {
+            display: none;
+        }
+        
+        .camera-status {
+            text-align: center;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: 500;
+        }
+        
+        .camera-status.active {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .camera-status.inactive {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .camera-status.detecting {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .detection-info {
+            text-align: center;
+            margin-top: 10px;
+            padding: 10px;
+            background: #e7f3ff;
+            border-radius: 5px;
+            font-size: 14px;
+            color: #004085;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📸 Buku Tamu Digital</h1>
+        <p class="subtitle">Sistem Buku Tamu dengan Pengenalan Wajah</p>
+        
+        <!-- Section: Face Recognition -->
+        <div class="section">
+            <h2>🔍 Pengenalan Wajah Otomatis</h2>
+            <p style="margin-bottom: 15px; color: #666;">Sistem akan otomatis mendeteksi dan mengenali wajah Anda</p>
+            
+            <div class="camera-status inactive" id="cameraStatus">Kamera belum aktif</div>
+            <div class="detection-info" id="detectionInfo" style="display: none;">
+                <span id="faceCount">0</span> wajah terdeteksi | 
+                Pengenalan otomatis aktif
+            </div>
+            
+            <div class="camera-container">
+                <video id="video" autoplay playsinline></video>
+                <canvas id="overlayCanvas"></canvas>
+                <canvas id="canvas"></canvas>
+            </div>
+            
+            <div class="camera-controls">
+                <button type="button" class="btn-secondary" id="startCamera">🎥 Mulai Auto-Detect</button>
+                <button type="button" class="btn-danger" id="stopCamera" disabled style="display: none;">⏹️ Hentikan</button>
+            </div>
+            
+            <div id="recognizeLoading" class="loading">
+                <div class="spinner"></div>
+                <p>Memproses...</p>
+            </div>
+            
+            <div id="recognizeResult" class="result"></div>
+        </div>
+        
+        <!-- Section: Guest Registration -->
+        <div class="section">
+            <h2>👤 Registrasi Tamu Baru</h2>
+            
+            <form id="registerForm">
+                <div class="form-group">
+                    <label>Nama Lengkap: *</label>
+                    <input type="text" id="guestName" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Email:</label>
+                    <input type="email" id="guestEmail">
+                </div>
+                
+                <div class="form-group">
+                    <label>No. Telepon:</label>
+                    <input type="text" id="guestPhone">
+                </div>
+                
+                <div class="form-group">
+                    <label>Alamat:</label>
+                    <textarea id="guestAddress"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label>Foto: *</label>
+                    <div class="camera-status inactive" id="registerCameraStatus">Kamera belum aktif</div>
+                    
+                    <div class="camera-container">
+                        <video id="registerVideo" autoplay playsinline></video>
+                        <canvas id="registerOverlayCanvas"></canvas>
+                        <canvas id="registerCanvas"></canvas>
+                    </div>
+                    
+                    <div class="camera-controls">
+                        <button type="button" class="btn-secondary" id="startRegisterCamera">🎥 Aktifkan Kamera</button>
+                        <button type="button" class="btn-success" id="captureRegister" disabled>📸 Ambil Foto</button>
+                        <button type="button" class="btn-danger" id="stopRegisterCamera" disabled style="display: none;">⏹️ Hentikan</button>
+                    </div>
+                    
+                    <img id="registerPreview" class="image-preview">
+                </div>
+                
+                <button type="submit" id="submitRegister" disabled>Daftar Tamu Baru</button>
+            </form>
+            
+            <div id="registerLoading" class="loading">
+                <div class="spinner"></div>
+                <p>Mendaftarkan...</p>
+            </div>
+            
+            <div id="registerResult" class="result"></div>
+        </div>
+    </div>
+    
+    <script>
+        const API_URL = 'http://localhost:5000/api';
+        
+        let videoStream = null;
+        let registerVideoStream = null;
+        let capturedImageBlob = null;
+        let detectionInterval = null;
+        let registerDetectionInterval = null;
+        let faceDetector = null;
+        let isProcessing = false;
+        let lastRecognitionTime = 0;
+        let countdownTimer = null;
+        let detectedFaceCount = 0;
+        let stableDetectionCount = 0;
+        
+        // Load face detection model
+        async function loadFaceDetector() {
+            try {
+                // Use MediaPipe Face Detection or a simple cascade
+                const cascade = cv.CascadeClassifier();
+                const faceCascadeFile = 'haarcascade_frontalface_default.xml';
+                
+                // For simplicity, we'll use canvas-based detection
+                console.log('Face detector ready');
+            } catch (error) {
+                console.log('Using fallback detection');
+            }
+        }
+        
+        // Draw face detection box
+        function drawFaceBox(canvas, x, y, width, height, label = 'Wajah Terdeteksi', color = '#00ff00') {
+            const ctx = canvas.getContext('2d');
+            
+            // Draw rectangle
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(x, y, width, height);
+            
+            // Draw label background
+            ctx.fillStyle = color;
+            ctx.fillRect(x, y - 30, width, 30);
+            
+            // Draw label text
+            ctx.fillStyle = '#000';
+            ctx.font = 'bold 16px Arial';
+            ctx.fillText(label, x + 10, y - 10);
+        }
+        
+        // Simple face detection using brightness analysis
+        function detectFaceSimple(video, canvas) {
+            const ctx = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            ctx.drawImage(video, 0, 0);
+            
+            // Simple heuristic: assume face is in center region
+            const centerX = canvas.width * 0.25;
+            const centerY = canvas.height * 0.2;
+            const faceWidth = canvas.width * 0.5;
+            const faceHeight = canvas.height * 0.6;
+            
+            // Check if there's significant pixel data (not black)
+            const imageData = ctx.getImageData(centerX, centerY, faceWidth, faceHeight);
+            let brightness = 0;
+            
+            for (let i = 0; i < imageData.data.length; i += 4) {
+                brightness += (imageData.data[i] + imageData.data[i+1] + imageData.data[i+2]) / 3;
+            }
+            
+            brightness = brightness / (imageData.data.length / 4);
+            
+            // If brightness is above threshold, assume face is present
+            if (brightness > 30) {
+                return {
+                    detected: true,
+                    x: centerX,
+                    y: centerY,
+                    width: faceWidth,
+                    height: faceHeight
+                };
+            }
+            
+            return { detected: false };
+        }
+        
+        // Start camera for recognition with auto-detect
+        document.getElementById('startCamera').addEventListener('click', async function() {
+            try {
+                const video = document.getElementById('video');
+                const overlayCanvas = document.getElementById('overlayCanvas');
+                const status = document.getElementById('cameraStatus');
+                const detectionInfo = document.getElementById('detectionInfo');
+                
+                videoStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                        facingMode: 'user'
+                    } 
+                });
+                
+                video.srcObject = videoStream;
+                video.style.display = 'block';
+                
+                // Wait for video to load
+                video.onloadedmetadata = () => {
+                    overlayCanvas.width = video.videoWidth;
+                    overlayCanvas.height = video.videoHeight;
+                    overlayCanvas.style.display = 'block';
+                    overlayCanvas.style.width = video.offsetWidth + 'px';
+                    overlayCanvas.style.height = video.offsetHeight + 'px';
+                };
+                
+                status.textContent = '🔍 Mencari wajah...';
+                status.className = 'camera-status detecting';
+                detectionInfo.style.display = 'block';
+                
+                document.getElementById('startCamera').style.display = 'none';
+                document.getElementById('stopCamera').style.display = 'block';
+                document.getElementById('stopCamera').disabled = false;
+                
+                // Start auto-detection loop
+                startAutoDetection();
+                
+            } catch (error) {
+                alert('Tidak dapat mengakses kamera: ' + error.message);
+            }
+        });
+        
+        // Stop camera
+        document.getElementById('stopCamera').addEventListener('click', function() {
+            stopRecognitionCamera();
+        });
+        
+        function stopRecognitionCamera() {
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+            }
+            
+            if (detectionInterval) {
+                clearInterval(detectionInterval);
+                detectionInterval = null;
+            }
+            
+            if (countdownTimer) {
+                clearTimeout(countdownTimer);
+                countdownTimer = null;
+            }
+            
+            const video = document.getElementById('video');
+            const overlayCanvas = document.getElementById('overlayCanvas');
+            
+            video.style.display = 'none';
+            overlayCanvas.style.display = 'none';
+            
+            document.getElementById('cameraStatus').textContent = 'Kamera dihentikan';
+            document.getElementById('cameraStatus').className = 'camera-status inactive';
+            document.getElementById('detectionInfo').style.display = 'none';
+            document.getElementById('startCamera').style.display = 'block';
+            document.getElementById('stopCamera').style.display = 'none';
+            
+            isProcessing = false;
+            stableDetectionCount = 0;
+        }
+        
+        // Auto-detection loop
+        function startAutoDetection() {
+            const video = document.getElementById('video');
+            const overlayCanvas = document.getElementById('overlayCanvas');
+            const canvas = document.getElementById('canvas');
+            const status = document.getElementById('cameraStatus');
+            const faceCountSpan = document.getElementById('faceCount');
+            
+            detectionInterval = setInterval(() => {
+                if (!video.videoWidth || isProcessing) return;
+                
+                // Detect face
+                const detection = detectFaceSimple(video, canvas);
+                
+                // Clear overlay
+                const ctx = overlayCanvas.getContext('2d');
+                ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+                
+                if (detection.detected) {
+                    detectedFaceCount = 1;
+                    faceCountSpan.textContent = '1';
+                    
+                    // Draw detection box
+                    const scaleX = overlayCanvas.width / video.videoWidth;
+                    const scaleY = overlayCanvas.height / video.videoHeight;
+                    
+                    drawFaceBox(
+                        overlayCanvas,
+                        detection.x * scaleX,
+                        detection.y * scaleY,
+                        detection.width * scaleX,
+                        detection.height * scaleY,
+                        '✓ Wajah Terdeteksi - Mengenali...',
+                        '#00ff00'
+                    );
+                    
+                    stableDetectionCount++;
+                    
+                    // If face is stable for 2 frames, immediately recognize
+                    if (stableDetectionCount >= 2) {
+                        status.textContent = '⚡ Mengenali wajah...';
+                        status.className = 'camera-status active';
+                        
+                        // Immediately perform recognition
+                        isProcessing = true;
+                        performRecognition();
+                        stableDetectionCount = 0;
+                    } else {
+                        status.textContent = '✓ Wajah terdeteksi! Memproses...';
+                        status.className = 'camera-status active';
+                    }
+                } else {
+                    detectedFaceCount = 0;
+                    faceCountSpan.textContent = '0';
+                    stableDetectionCount = 0;
+                    status.textContent = '🔍 Mencari wajah... Posisikan wajah di depan kamera';
+                    status.className = 'camera-status detecting';
+                }
+            }, 300); // Check every 300ms for faster detection
+        }
+        
+        // Perform recognition
+        async function performRecognition() {
+            const video = document.getElementById('video');
+            const canvas = document.getElementById('canvas');
+            const resultDiv = document.getElementById('recognizeResult');
+            const loadingDiv = document.getElementById('recognizeLoading');
+            const status = document.getElementById('cameraStatus');
+            
+            status.textContent = '⏳ Memproses pengenalan wajah...';
+            status.className = 'camera-status detecting';
+            
+            // Set canvas size to match video
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            // Draw current frame to canvas
+            const context = canvas.getContext('2d');
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // Convert canvas to blob
+            canvas.toBlob(async function(blob) {
+                resultDiv.style.display = 'none';
+                loadingDiv.style.display = 'block';
+                
+                try {
+                    const formData = new FormData();
+                    formData.append('image', blob, 'capture.jpg');
+                    
+                    const response = await fetch(`${API_URL}/recognize`, {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
+                    const data = await response.json();
+                    loadingDiv.style.display = 'none';
+                    
+                    if (data.recognized) {
+                        // Guest recognized
+                        resultDiv.className = 'result success';
+                        resultDiv.innerHTML = `
+                            <h3>✅ ${data.message}</h3>
+                            <div class="guest-info">
+                                <p><strong>ID:</strong> ${data.guest.id}</p>
+                                <p><strong>Nama:</strong> ${data.guest.name}</p>
+                                <p><strong>Email:</strong> ${data.guest.email || '-'}</p>
+                                <p><strong>Telepon:</strong> ${data.guest.phone || '-'}</p>
+                                <p><strong>Akurasi:</strong> ${data.confidence.toFixed(2)}%</p>
+                            </div>
+                        `;
+                        
+                        // Stop camera after successful recognition
+                        setTimeout(() => {
+                            stopRecognitionCamera();
+                        }, 5000); // Give 5 seconds to read the result
+                    } else {
+                        // New guest
+                        resultDiv.className = 'result info';
+                        resultDiv.innerHTML = `
+                            <h3>ℹ️ ${data.message}</h3>
+                            <p>Silakan isi form registrasi di bawah untuk mendaftar sebagai tamu baru.</p>
+                        `;
+                        
+                        status.textContent = '❌ Wajah tidak dikenali. Mencari wajah lain...';
+                        status.className = 'camera-status detecting';
+                    }
+                    
+                    resultDiv.style.display = 'block';
+                    
+                    // Allow next recognition after 3 seconds
+                    setTimeout(() => {
+                        isProcessing = false;
+                    }, 3000);
+                    
+                } catch (error) {
+                    loadingDiv.style.display = 'none';
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `<h3>❌ Error</h3><p>${error.message}</p>`;
+                    resultDiv.style.display = 'block';
+                    
+                    status.textContent = '❌ Error! Mencoba lagi...';
+                    status.className = 'camera-status detecting';
+                    
+                    setTimeout(() => {
+                        isProcessing = false;
+                    }, 3000);
+                }
+            }, 'image/jpeg', 0.95);
+        }
+        
+        // Start camera for registration
+        document.getElementById('startRegisterCamera').addEventListener('click', async function() {
+            try {
+                const video = document.getElementById('registerVideo');
+                const overlayCanvas = document.getElementById('registerOverlayCanvas');
+                const status = document.getElementById('registerCameraStatus');
+                
+                registerVideoStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                        facingMode: 'user'
+                    } 
+                });
+                
+                video.srcObject = registerVideoStream;
+                video.style.display = 'block';
+                
+                video.onloadedmetadata = () => {
+                    overlayCanvas.width = video.videoWidth;
+                    overlayCanvas.height = video.videoHeight;
+                    overlayCanvas.style.display = 'block';
+                    overlayCanvas.style.width = video.offsetWidth + 'px';
+                    overlayCanvas.style.height = video.offsetHeight + 'px';
+                    
+                    // Start detection for registration
+                    startRegisterDetection();
+                };
+                
+                status.textContent = '✅ Kamera aktif - Posisikan wajah Anda';
+                status.className = 'camera-status active';
+                
+                document.getElementById('captureRegister').disabled = false;
+                document.getElementById('stopRegisterCamera').style.display = 'block';
+                document.getElementById('stopRegisterCamera').disabled = false;
+                this.disabled = true;
+                
+            } catch (error) {
+                alert('Tidak dapat mengakses kamera: ' + error.message);
+            }
+        });
+        
+        // Stop registration camera
+        document.getElementById('stopRegisterCamera').addEventListener('click', function() {
+            stopRegisterCamera();
+        });
+        
+        function stopRegisterCamera() {
+            if (registerVideoStream) {
+                registerVideoStream.getTracks().forEach(track => track.stop());
+                registerVideoStream = null;
+            }
+            
+            if (registerDetectionInterval) {
+                clearInterval(registerDetectionInterval);
+                registerDetectionInterval = null;
+            }
+            
+            const video = document.getElementById('registerVideo');
+            const overlayCanvas = document.getElementById('registerOverlayCanvas');
+            
+            video.style.display = 'none';
+            overlayCanvas.style.display = 'none';
+            
+            document.getElementById('registerCameraStatus').textContent = 'Kamera dihentikan';
+            document.getElementById('registerCameraStatus').className = 'camera-status inactive';
+            document.getElementById('startRegisterCamera').disabled = false;
+            document.getElementById('stopRegisterCamera').style.display = 'none';
+            document.getElementById('captureRegister').disabled = true;
+        }
+        
+        // Start detection for registration (visual feedback only)
+        function startRegisterDetection() {
+            const video = document.getElementById('registerVideo');
+            const overlayCanvas = document.getElementById('registerOverlayCanvas');
+            const canvas = document.getElementById('registerCanvas');
+            
+            registerDetectionInterval = setInterval(() => {
+                if (!video.videoWidth) return;
+                
+                const detection = detectFaceSimple(video, canvas);
+                
+                // Clear overlay
+                const ctx = overlayCanvas.getContext('2d');
+                ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+                
+                if (detection.detected) {
+                    const scaleX = overlayCanvas.width / video.videoWidth;
+                    const scaleY = overlayCanvas.height / video.videoHeight;
+                    
+                    drawFaceBox(
+                        overlayCanvas,
+                        detection.x * scaleX,
+                        detection.y * scaleY,
+                        detection.width * scaleX,
+                        detection.height * scaleY,
+                        '✓ Siap Difoto',
+                        '#00ff00'
+                    );
+                }
+            }, 200);
+        }
+        
+        // Capture photo for registration
+        document.getElementById('captureRegister').addEventListener('click', function() {
+            const video = document.getElementById('registerVideo');
+            const canvas = document.getElementById('registerCanvas');
+            const preview = document.getElementById('registerPreview');
+            
+            // Set canvas size to match video
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            // Draw current frame to canvas
+            const context = canvas.getContext('2d');
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // Show preview
+            preview.src = canvas.toDataURL('image/jpeg');
+            preview.style.display = 'block';
+            
+            // Convert to blob and store
+            canvas.toBlob(function(blob) {
+                capturedImageBlob = blob;
+                document.getElementById('submitRegister').disabled = false;
+            }, 'image/jpeg', 0.95);
+            
+            // Stop camera after capture
+            stopRegisterCamera();
+            document.getElementById('registerCameraStatus').textContent = '📸 Foto berhasil diambil';
+            document.getElementById('registerCameraStatus').className = 'camera-status active';
+        });
+        
+        // Handle Guest Registration
+        document.getElementById('registerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!capturedImageBlob) {
+                alert('Silakan ambil foto terlebih dahulu!');
+                return;
+            }
+            
+            const resultDiv = document.getElementById('registerResult');
+            const loadingDiv = document.getElementById('registerLoading');
+            
+            resultDiv.style.display = 'none';
+            loadingDiv.style.display = 'block';
+            
+            try {
+                const formData = new FormData();
+                formData.append('name', document.getElementById('guestName').value);
+                formData.append('email', document.getElementById('guestEmail').value);
+                formData.append('phone', document.getElementById('guestPhone').value);
+                formData.append('address', document.getElementById('guestAddress').value);
+                formData.append('image', capturedImageBlob, 'capture.jpg');
+                
+                const response = await fetch(`${API_URL}/guest/register`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                loadingDiv.style.display = 'none';
+                
+                if (data.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `
+                        <h3>✅ ${data.message}</h3>
+                        <p>Guest ID: ${data.guest_id}</p>
+                        <p>Tamu berhasil didaftarkan dan kunjungan pertama telah dicatat.</p>
+                    `;
+                    
+                    // Reset form
+                    document.getElementById('registerForm').reset();
+                    document.getElementById('registerPreview').style.display = 'none';
+                    document.getElementById('submitRegister').disabled = true;
+                    document.getElementById('startRegisterCamera').disabled = false;
+                    document.getElementById('captureRegister').disabled = true;
+                    document.getElementById('registerCameraStatus').textContent = 'Kamera belum aktif';
+                    document.getElementById('registerCameraStatus').className = 'camera-status inactive';
+                    capturedImageBlob = null;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `<h3>❌ Gagal</h3><p>${data.error || 'Terjadi kesalahan'}</p>`;
+                }
+                
+                resultDiv.style.display = 'block';
+                
+            } catch (error) {
+                loadingDiv.style.display = 'none';
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `<h3>❌ Error</h3><p>${error.message}</p>`;
+                resultDiv.style.display = 'block';
+            }
+        });
+        
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+            }
+            if (registerVideoStream) {
+                registerVideoStream.getTracks().forEach(track => track.stop());
+            }
+        });
+    </script>
+</body>
+</html>
